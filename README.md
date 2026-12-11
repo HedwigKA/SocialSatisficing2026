@@ -16,6 +16,7 @@ DOI: [10.1016/j.biosystems.2024.105276](https://doi.org/10.1016/j.biosystems.202
 - **GRC (global reference conversion)**: episodic-to-local aspiration conversion.
 - **ES-style social satisficing**: each agent keeps separate Q/tau and shares only the group max episodic reference.
 - **Q-shared baseline**: element-wise max Q-sharing across agents.
+- **Interactive Web GUI** (`run_gui.py`, `gui/`): 100% local offline studio (Python stdlib + NumPy) for real-time 9x9 multi-agent grid visualization, step-by-step mathematical formula traces, live convergence charts, and multi-algorithm benchmark comparison.
 
 ## Important implementation notes
 
@@ -35,7 +36,38 @@ DOI: [10.1016/j.biosystems.2024.105276](https://doi.org/10.1016/j.biosystems.202
 - `main_RS.py` — RS-sharing experiments.
 - `main_Qleaning.py` — Q-shared experiments.
 - `main_GRC.py` — GRC experiments.
+- `run_gui.py` — CLI launcher for the Interactive Web GUI.
+- `start_gui.bat` — Windows double-click launcher for the Web GUI.
+- `gui/` — Instrumented simulation engine, local HTTP/JSON server, and offline frontend (`engine.py`, `server.py`, `index.html`, `style.css`, `app.js`, `formulas.js`, `charts.js`).
+- `GUI_DOCUMENTATION.md` — Full documentation for the Interactive Web GUI (in Indonesian), including formula mappings and local REST API reference.
+- `graph.ipynb` & `graph/` — Notebook and generated figures.
+- `output/` — Saved experiment CSV outputs.
 - `tests/` — lightweight unit tests.
+
+## Interactive Web GUI
+
+Launch the interactive browser-based visualization studio locally (requires only Python 3 and NumPy — no Node.js or external packages needed):
+
+```bash
+python run_gui.py
+```
+
+Or on Windows, double-click `start_gui.bat` (or run `.\start_gui.bat` from PowerShell). The local server starts at `http://127.0.0.1:8765` and opens your browser automatically.
+
+Optional CLI flags for `run_gui.py`:
+
+- `--host 127.0.0.1` — bind host address.
+- `--port 8765` — port number (auto-increments if already in use).
+- `--no-browser` — start the server without opening a browser tab automatically.
+
+Key GUI capabilities:
+
+- Supports all 4 modes: **Social Satisficing (Multi-GRC)**, **Single-Agent GRC (Fixed ℵ)**, **RS-Share**, and **Q-Learning Share (ε-Greedy)**.
+- **Multi-Grid (per agent)** and **Combined Grid** 9x9 views with $\max_a Q(s,a)$ / $\sum_a \tau(s,a)$ heatmaps, policy/RS arrows, and per-cell inspection.
+- **Real-time formula traces** showing live numerical substitutions for action selection, TD Q-updates, reliability ($\tau$), $E_G$/$N_G$, and inter-agent sharing.
+- **Live charts & batch benchmark comparison** across algorithms and saved runs.
+
+See [`GUI_DOCUMENTATION.md`](GUI_DOCUMENTATION.md) for the complete GUI guide, mathematical formula mapping, and local REST API reference.
 
 ## Running experiments
 

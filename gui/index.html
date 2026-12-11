@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialSatisficing2023 — Interactive MARL &amp; Live Formula GUI</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body data-theme="light">
+  <!-- TOP HEADER & CONTROLS -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SS</div>
+      <div>
+        <h1>SocialSatisficing2023 Studio</h1>
+        <p class="subtitle">Visualisasi Multi-Agent RL, Grafik Real-Time &amp; Simulasi Rumus</p>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <div class="control-group">
+        <label for="algo-select">Algoritma</label>
+        <select id="algo-select">
+          <option value="social_satisficing">Social Satisficing (Multi-GRC)</option>
+          <option value="grc">Single-Agent GRC (Fixed ℵ)</option>
+          <option value="rs_share">RS-Share (Multi-Agent RS)</option>
+          <option value="q_share">Q-Learning Share (ε-Greedy)</option>
+        </select>
+      </div>
+
+      <div class="control-group" id="top-agent-group" title="Ubah jumlah agen (1–16)">
+        <label for="top-n-agent">Agen</label>
+        <div class="stepper">
+          <button id="btn-agent-minus" class="step-btn" type="button" title="Kurangi jumlah agen">−</button>
+          <input id="top-n-agent" type="number" min="1" max="16" step="1" value="4" />
+          <button id="btn-agent-plus" class="step-btn" type="button" title="Tambah jumlah agen">+</button>
+        </div>
+      </div>
+
+      <div class="playback-bar">
+        <button id="btn-play" class="btn btn-primary" title="Play / Pause simulasi">▶ Play</button>
+        <button id="btn-step" class="btn btn-accent" title="Maju 1 langkah (amati rumus detail)">+1 Step</button>
+        <button id="btn-epi1" class="btn" title="Selesaikan 1 episode">+1 Epi</button>
+        <button id="btn-epi10" class="btn" title="Lompat 10 episode">+10</button>
+        <button id="btn-epi50" class="btn" title="Lompat 50 episode">+50</button>
+        <button id="btn-epi100" class="btn" title="Lompat 100 episode">+100</button>
+        <button id="btn-reset" class="btn btn-danger" title="Reset simulasi">↺ Reset</button>
+      </div>
+
+      <div class="control-group">
+        <label for="speed-select">Kecepatan</label>
+        <select id="speed-select">
+          <option value="step_slow">Step Lambat (500ms)</option>
+          <option value="step_med" selected>Step Sedang (160ms)</option>
+          <option value="step_fast">Step Cepat (40ms)</option>
+          <option value="epi_1">Episode (1/tick)</option>
+          <option value="epi_5">Turbo (5 epi/tick)</option>
+          <option value="epi_20">Ultra (20 epi/tick)</option>
+        </select>
+      </div>
+
+      <button id="btn-toggle-params" class="btn" title="Tampilkan / sembunyikan parameter">⚙ Parameter</button>
+      <button id="btn-theme" class="btn btn-icon" title="Ganti tema Terang / Gelap">🌙</button>
+    </div>
+  </header>
+
+  <!-- HYPERPARAMETER DRAWER -->
+  <section id="params-panel" class="params-panel">
+    <div class="params-grid">
+      <div class="param-item" data-algos="social_satisficing,rs_share,q_share">
+        <label for="p-n-agent">N_agent (1–16)</label>
+        <input id="p-n-agent" type="number" min="1" max="16" step="1" value="4" />
+      </div>
+      <div class="param-item">
+        <label for="p-lr">lr (α)</label>
+        <input id="p-lr" type="number" min="0.01" max="1" step="0.05" value="0.1" />
+      </div>
+      <div class="param-item">
+        <label for="p-dr">dr (γ)</label>
+        <input id="p-dr" type="number" min="0.1" max="0.99" step="0.05" value="0.9" />
+      </div>
+      <div class="param-item" data-algos="social_satisficing,grc,rs_share">
+        <label for="p-aleph">aleph (ℵ₀)</label>
+        <input id="p-aleph" type="number" min="0" max="10" step="0.5" value="0.0" />
+      </div>
+      <div class="param-item" data-algos="social_satisficing,grc,rs_share">
+        <label for="p-tau-alpha">tau_alpha (α_τ)</label>
+        <input id="p-tau-alpha" type="number" min="0.01" max="1" step="0.05" value="0.1" />
+      </div>
+      <div class="param-item" data-algos="social_satisficing,grc,rs_share">
+        <label for="p-tau-gamma">tau_gamma (γ_τ)</label>
+        <input id="p-tau-gamma" type="number" min="0.1" max="0.99" step="0.05" value="0.9" />
+      </div>
+      <div class="param-item" data-algos="social_satisficing,grc">
+        <label for="p-eg-gamma">EG_gamma (γ_G)</label>
+        <input id="p-eg-gamma" type="number" min="0.1" max="0.99" step="0.05" value="0.9" />
+      </div>
+      <div class="param-item" data-algos="q_share">
+        <label for="p-tg">TG (ε-decay)</label>
+        <input id="p-tg" type="number" min="10" max="2000" step="50" value="600" />
+      </div>
+      <div class="param-item">
+        <label for="p-max-epi">Max Episodes</label>
+        <input id="p-max-epi" type="number" min="10" max="3000" step="50" value="1000" />
+      </div>
+      <div class="param-item">
+        <label for="p-seed">Seed (opsional)</label>
+        <input id="p-seed" type="text" placeholder="Acak" />
+      </div>
+      <div class="param-actions">
+        <button id="btn-apply-params" class="btn btn-primary">Terapkan &amp; Reset</button>
+        <div id="grc-presets" class="preset-chips hidden">
+          <span>Preset ℵ:</span>
+          <button class="chip-btn" data-aleph="6.5">6.5</button>
+          <button class="chip-btn" data-aleph="7.5">7.5</button>
+          <button class="chip-btn" data-aleph="8.5">8.5</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATUS RIBBON -->
+  <section class="status-ribbon">
+    <div class="stat-pill">
+      <span class="stat-label">Episode</span>
+      <strong id="st-episode">0 / 1000</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">Tick Episode</span>
+      <strong id="st-tick">0</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">Mean Reward Terakhir</span>
+      <strong id="st-mean-r">—</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">Max Reward Terakhir</span>
+      <strong id="st-max-r">—</strong>
+    </div>
+    <div class="stat-pill" id="pill-rg">
+      <span class="stat-label">Aspirasi Global (R_G)</span>
+      <strong id="st-rg">0.000</strong>
+    </div>
+    <div class="stat-pill hidden" id="pill-eps">
+      <span class="stat-label">Exploration Rate (ε)</span>
+      <strong id="st-eps">1.000</strong>
+    </div>
+    <div class="stat-pill stat-event">
+      <span class="stat-label">Status</span>
+      <strong id="st-event">Siap dijalankan</strong>
+    </div>
+  </section>
+
+  <!-- MAIN 2-COLUMN WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT COLUMN: GRID + AGENTS + CELL INSPECTOR -->
+    <div class="col-left">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Environment: SuboptimaWorld (9×9)</h2>
+            <span class="card-sub">Tiap agen memiliki Q-Table, τ, &amp; penentu arah sendiri (kecuali Q-Share setelah sharing)</span>
+          </div>
+          <div class="view-mode-toggle" id="view-mode-toggle">
+            <button class="vm-btn active" data-mode="multi" title="Tampilkan 1 GridWorld terpisah untuk tiap agen">Multi-Grid (Per Agen)</button>
+            <button class="vm-btn" data-mode="single" title="Gabungkan semua agen di 1 GridWorld besar">1 Grid Gabungan</button>
+          </div>
+        </div>
+
+        <div class="overlay-bar">
+          <select id="overlay-select" title="Mode overlay peta nilai">
+            <option value="q_max">Heatmap max Q(s,a)</option>
+            <option value="tau_sum">Heatmap Σ τ(s,a)</option>
+            <option value="none">Tanpa Heatmap</option>
+          </select>
+          <select id="policy-mode-select" title="Sumber panah penentu arah di tiap sel">
+            <option value="rs">Panah: Penentu Arah (argmax RS)</option>
+            <option value="q">Panah: argmax Q(s,a)</option>
+            <option value="none">Panah: Mati</option>
+          </select>
+          <label class="chk-inline">
+            <input type="checkbox" id="chk-trails" checked /> Jejak
+          </label>
+          <label class="chk-inline ml-auto" title="Sel inspector otomatis mengikuti posisi agen yang diinspeksi">
+            <input type="checkbox" id="chk-follow" checked /> Ikuti Agen
+          </label>
+        </div>
+
+        <div class="agent-tabs-row">
+          <span class="mini-label">Fokus Rumus:</span>
+          <div id="agent-tabs" class="agent-tabs"></div>
+        </div>
+
+        <div id="multi-grid-wrap" class="multi-grid-container"></div>
+
+        <div id="single-grid-wrap" class="grid-canvas-wrap hidden">
+          <canvas id="grid-canvas" width="540" height="540"></canvas>
+        </div>
+
+        <div class="grid-legend">
+          <span><i class="dot dot-start"></i> Start (4,4)</span>
+          <span><i class="dot dot-opt"></i> Optimum (★8)</span>
+          <span><i class="dot dot-sub"></i> Suboptimum (1..7)</span>
+          <span class="legend-hint">Klik sel pada grid agen mana saja untuk inspeksi Q, τ, &amp; rumus agen tsb</span>
+        </div>
+      </section>
+
+      <!-- AGENT STATUS CARDS -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Status Agen Real-Time</h2>
+          <span class="card-sub">Klik kartu agen untuk memindah fokus inspeksi rumus &amp; heatmap</span>
+        </div>
+        <div id="agents-list" class="agents-list"></div>
+      </section>
+
+      <!-- SELECTED CELL INSPECTOR -->
+      <section class="card">
+        <div class="card-header">
+          <h2 id="cell-inspector-title">Inspektor Sel: State s=40 (4, 4)</h2>
+          <span id="cell-inspector-sub" class="card-sub">Agen 0 • Reward sel = 0</span>
+        </div>
+        <div id="cell-inspector-body" class="table-wrap"></div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: LIVE FORMULA INSPECTOR -->
+    <div class="col-right">
+      <section class="card formula-card">
+        <div class="card-header">
+          <div>
+            <h2>Simulasi Perhitungan Rumus Real-Time</h2>
+            <span id="formula-subtitle" class="card-sub">
+              Tekan <b>+1 Step</b> atau <b>Play</b> untuk melihat substitusi angka aktual per langkah
+            </span>
+          </div>
+          <span id="formula-agent-badge" class="agent-badge">Agent 0</span>
+        </div>
+
+        <div id="formula-container" class="formula-container">
+          <!-- Populated dynamically by formulas.js -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- BOTTOM SECTION: CHARTS & BENCHMARK COMPARISON -->
+  <section class="charts-section card">
+    <div class="tabs-bar">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-tab="tab-live">Grafik Live Simulasi</button>
+        <button class="tab-btn" data-tab="tab-compare">Perbandingan Algoritma (Paper Benchmark)</button>
+      </div>
+      <div class="chart-toolbar">
+        <label class="chk-inline">
+          Smoothing (MA):
+          <select id="ma-select">
+            <option value="1">Asli (1)</option>
+            <option value="5" selected>Halus (5)</option>
+            <option value="15">Rata-rata (15)</option>
+            <option value="30">Sangat Halus (30)</option>
+          </select>
+        </label>
+        <label class="chk-inline">
+          <input type="checkbox" id="chk-show-agents" checked /> Garis Per Agen
+        </label>
+        <button id="btn-save-compare" class="btn btn-sm">+ Simpan ke Perbandingan</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: LIVE CHARTS -->
+    <div id="tab-live" class="tab-content active">
+      <div class="charts-grid">
+        <div class="chart-box">
+          <div class="chart-box-head">
+            <h3>Reward per Episode</h3>
+            <span class="chart-note">Mean, Max &amp; per agen (ref: Fig 3-1 s/d 3-4)</span>
+          </div>
+          <canvas id="chart-reward" width="560" height="250"></canvas>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-box-head">
+            <h3 id="chart-second-title">Dinamika E_G per Agen &amp; Aspirasi R_G</h3>
+            <span id="chart-second-note" class="chart-note">ref: Fig 5-1 paper</span>
+          </div>
+          <canvas id="chart-eg" width="560" height="250"></canvas>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-box-head">
+            <h3>Jumlah Langkah (Steps) per Episode</h3>
+            <span class="chart-note">Konvergensi jalur terpendek menuju goal</span>
+          </div>
+          <canvas id="chart-steps" width="560" height="250"></canvas>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-box-head">
+            <h3>Distribusi Goal yang Dicapai (R = 1..8)</h3>
+            <span class="chart-note">Total kumulatif vs 200 pencapaian terakhir</span>
+          </div>
+          <canvas id="chart-goals" width="560" height="250"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: COMPARISON BENCHMARK -->
+    <div id="tab-compare" class="tab-content">
+      <div class="compare-controls">
+        <div class="compare-form">
+          <strong>Jalankan Batch Multi-Simulasi (Rata-rata seperti Paper):</strong>
+          <select id="cmp-algo">
+            <option value="social_satisficing">Social Satisficing (Multi-GRC)</option>
+            <option value="grc">Single-Agent GRC</option>
+            <option value="rs_share">RS-Share</option>
+            <option value="q_share">Q-Learning Share</option>
+          </select>
+          <label>Agen: <input id="cmp-n-agent" type="number" min="1" max="16" value="4" class="inp-xs" /></label>
+          <label>ℵ₀: <input id="cmp-aleph" type="number" min="0" max="10" step="0.5" value="0.0" class="inp-xs" /></label>
+          <label>TG: <input id="cmp-tg" type="number" min="50" max="1500" step="50" value="600" class="inp-xs" /></label>
+          <label>Simulasi: <input id="cmp-sims" type="number" min="1" max="30" value="10" class="inp-xs" /></label>
+          <label>Episode: <input id="cmp-epis" type="number" min="50" max="1000" step="50" value="300" class="inp-xs" /></label>
+          <button id="btn-run-batch" class="btn btn-primary btn-sm">▶ Jalankan Batch</button>
+          <button id="btn-clear-compare" class="btn btn-danger btn-sm">Hapus Semua</button>
+        </div>
+        <div id="compare-status" class="compare-status"></div>
+      </div>
+
+      <div class="charts-grid two-col">
+        <div class="chart-box">
+          <div class="chart-box-head">
+            <h3>Perbandingan Mean Reward Antar Algoritma</h3>
+            <span class="chart-note">Mirip Fig 3-3 di paper</span>
+          </div>
+          <canvas id="chart-cmp-mean" width="560" height="280"></canvas>
+        </div>
+        <div class="chart-box">
+          <div class="chart-box-head">
+            <h3>Perbandingan Max Reward Antar Algoritma</h3>
+            <span class="chart-note">Mirip Fig 3-4 di paper</span>
+          </div>
+          <canvas id="chart-cmp-max" width="560" height="280"></canvas>
+        </div>
+      </div>
+
+      <div id="compare-list" class="compare-list"></div>
+    </div>
+  </section>
+
+  <script src="/formulas.js"></script>
+  <script src="/charts.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
